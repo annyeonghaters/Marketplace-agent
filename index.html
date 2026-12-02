@@ -1,3 +1,1095 @@
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
-<meta name="theme-color" content="#090C12">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Orlando BST — Buy / Sell / Trade</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta name="theme-color" content="#090C12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root {
+      --bg: #090C12;
+      --surface: #121722;
+      --surface-2: #1A2130;
+      --surface-3: #232C3F;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+      --indigo: #6366F1;
+      --indigo-hover: #4F46E5;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --rose: #F43F5E;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(9, 12, 18, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: var(--indigo-hover);
+      display: grid; place-items: center; color: #fff; font-size: 16px; font-weight: 800;
+    }
+    .top-actions { display: flex; gap: 8px; }
+
+    /* Buttons */
+    button {
+      font-family: inherit; font-size: 14px; font-weight: 600;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--surface-2); color: var(--text);
+      min-height: 44px; padding: 0 14px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    button:active { transform: scale(0.98); }
+    button:hover { background: var(--surface-3); border-color: var(--border-strong); }
+    .btn-primary { background: var(--indigo-hover); border-color: transparent; color: #fff; }
+    .btn-primary:hover { background: var(--indigo); }
+    .btn-emerald { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.35); color: #34D399; }
+    .btn-rose { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.35); color: #FB7185; }
+    .btn-sm { min-height: 36px; padding: 0 11px; font-size: 13px; border-radius: 8px; }
+    .btn-icon { width: 44px; padding: 0; }
+
+    /* Main Container */
+    .container {
+      max-width: 920px; margin: 0 auto;
+      padding: 16px 16px calc(92px + var(--safe-bottom));
+    }
+
+    /* Stats Strip */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .stat-val.emerald { color: var(--emerald); }
+    .stat-val.indigo { color: #818CF8; }
+
+    /* Search */
+    .search-wrap { position: relative; margin-bottom: 14px; }
+    .search-input {
+      width: 100%; min-height: 44px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text);
+      padding: 0 42px 0 14px; font-size: 15px; outline: none;
+    }
+    .search-input:focus { border-color: var(--indigo); }
+    .search-clear {
+      position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+      width: 36px; height: 36px; min-height: 36px; border: none; background: transparent;
+      color: var(--text-muted); font-size: 18px; display: none;
+    }
+    .search-clear.show { display: inline-flex; }
+
+    /* Stage Pills */
+    .stages {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+    .stages::-webkit-scrollbar { display: none; }
+    .stage-pill {
+      flex: 0 0 auto; min-height: 38px; padding: 0 13px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);
+      font-size: 13px; font-weight: 600;
+    }
+    .stage-pill.active {
+      background: rgba(99, 102, 241, 0.18); border-color: var(--indigo); color: #C7D2FE;
+    }
+    .pill-count {
+      background: rgba(255, 255, 255, 0.08); border-radius: 999px;
+      padding: 1px 7px; font-size: 11px; margin-left: 4px;
+    }
+
+    /* Item List */
+    .item-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 680px) { .item-grid { grid-template-columns: repeat(2, 1fr); } }
+    .item-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+      display: flex; gap: 12px; align-items: center; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .item-card:hover { border-color: var(--border-strong); background: #161C29; }
+    .item-thumb {
+      width: 64px; height: 64px; border-radius: 10px; flex: 0 0 64px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      object-fit: cover; display: grid; place-items: center; color: var(--text-dim); font-size: 22px;
+      overflow: hidden;
+    }
+    .item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .item-meta { flex: 1; min-width: 0; }
+    .item-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .item-price { font-weight: 700; font-size: 16px; color: var(--emerald); text-align: right; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: var(--surface-2); color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .badge-amber { background: rgba(245, 158, 11, 0.14); color: #FBBF24; border-color: rgba(245, 158, 11, 0.3); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.14); color: #34D399; border-color: rgba(16, 185, 129, 0.3); }
+    .badge-indigo { background: rgba(99, 102, 241, 0.16); color: #A5B4FC; border-color: rgba(99, 102, 241, 0.35); }
+
+    /* Detail Workspace */
+    .detail-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .tabs {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 5px; border-radius: var(--radius); margin-bottom: 16px;
+    }
+    .tab-btn {
+      min-height: 38px; padding: 0 6px; font-size: 12.5px; border: none; background: transparent;
+      color: var(--text-muted); border-radius: 9px;
+    }
+    .tab-btn.active { background: var(--surface-3); color: var(--text); }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+    input[type="text"], input[type="number"], input[type="password"], input[type="date"], select, textarea {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text);
+      padding: 10px 12px; font-family: inherit; font-size: 14.5px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--indigo); }
+    textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    /* Photos Grid */
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+    .photo-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); overflow: hidden; display: flex; flex-direction: column;
+    }
+    .photo-card img { width: 100%; height: 130px; object-fit: cover; display: block; }
+    .photo-controls { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .photo-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+
+    /* Comps Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
+
+    /* Checklist */
+    .progress-bar { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+    .progress-fill { height: 100%; background: var(--emerald); transition: width 0.2s; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 9px 0;
+      border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .check-item:last-child { border-bottom: none; }
+    .check-item input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--emerald); }
+
+    /* AI Chat */
+    .chat-box {
+      max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      margin-bottom: 12px; padding-right: 4px;
+    }
+    .msg { padding: 10px 12px; border-radius: 12px; font-size: 14px; white-space: pre-wrap; }
+    .msg-user { background: rgba(99, 102, 241, 0.18); border: 1px solid rgba(99, 102, 241, 0.35); align-self: flex-end; max-width: 88%; }
+    .msg-ai { background: var(--surface-2); border: 1px solid var(--border); align-self: flex-start; max-width: 94%; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+
+    /* History */
+    .history-item { font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--border); display: flex; gap: 10px; }
+    .history-date { color: var(--text-dim); flex: 0 0 84px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius); width: 100%; max-width: 480px;
+      max-height: 88vh; overflow-y: auto; padding: 18px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+      background: #1E293B; color: #fff; border: 1px solid var(--border-strong);
+      padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+    .hidden { display: none !important; }
+    .empty { text-align: center; padding: 40px 16px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" onclick="showDashboard()" style="cursor:pointer;">
+      <div class="brand-icon">⇄</div>
+      <span>Orlando BST</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn-icon" onclick="openSettings()" title="Settings" aria-label="Settings">⚙️</button>
+      <button class="btn-primary" onclick="createNewItem()">+ New</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboardView">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Active</div>
+          <div class="stat-val indigo tnum" id="statActive">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Asking</div>
+          <div class="stat-val tnum" id="statAsking">$0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Sold Rev</div>
+          <div class="stat-val emerald tnum" id="statSold">$0</div>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <input id="searchInput" class="search-input" type="text" placeholder="Search items, brands, notes..." oninput="renderDashboard()" />
+        <button id="searchClear" class="search-clear" onclick="clearSearch()" aria-label="Clear search">×</button>
+      </div>
+
+      <div class="stages" id="stagePills"></div>
+      <div class="item-grid" id="itemList"></div>
+    </section>
+
+    <!-- DETAIL VIEW -->
+    <section id="detailView" class="hidden">
+      <div class="detail-header">
+        <button class="btn-sm" onclick="showDashboard()">← Back</button>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="detailStage" style="width:auto; min-height:36px; padding:4px 10px;" onchange="changeItemStage(this.value)">
+            <option value="inbox">Inbox</option>
+            <option value="selling">Selling</option>
+            <option value="sold">Sold</option>
+            <option value="buying">Buying</option>
+            <option value="bought">Bought</option>
+            <option value="archive">Archive</option>
+          </select>
+          <button class="btn-sm" onclick="exportCurrentMarkdown()">Export .md</button>
+          <button class="btn-sm btn-rose" onclick="deleteCurrentItem()">Delete</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="listing" onclick="switchTab('listing')">Listing</button>
+        <button class="tab-btn" data-tab="photos" onclick="switchTab('photos')">Photos</button>
+        <button class="tab-btn" data-tab="research" onclick="switchTab('research')">Research</button>
+        <button class="tab-btn" data-tab="agent" onclick="switchTab('agent')">AI Agent</button>
+        <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">Notes</button>
+      </div>
+
+      <!-- TAB 1: LISTING -->
+      <div id="tab-listing" class="tab-panel">
+        <div class="card">
+          <div class="card-title">
+            <span>Facebook Marketplace Fields</span>
+            <span class="badge badge-indigo" id="platformBadge">FB Marketplace</span>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="fTitle">Title</label>
+              <button class="btn-sm" onclick="copyField('fTitle')">Copy</button>
+            </div>
+            <input id="fTitle" type="text" oninput="updateField('title', this.value)" placeholder="Brand Model Key Spec" />
+          </div>
+
+          <div class="row-2" style="margin-bottom:14px;">
+            <div class="field" style="margin-bottom:0;">
+              <div class="field-head">
+                <label for="fPrice">Price ($)</label>
+                <button class="btn-sm" onclick="copyField('fPrice')">Copy</button>
+              </div>
+              <input id="fPrice" type="number" class="tnum" oninput="updateField('askingPrice', Number(this.value))" placeholder="0" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <div class="field-head">
+                <label for="fCondition">Condition</label>
+                <button class="btn-sm" onclick="copyField('fCondition')">Copy</button>
+              </div>
+              <select id="fCondition" onchange="updateField('condition', this.value)">
+                <option value="New">New</option>
+                <option value="Used - Like New">Used - Like New</option>
+                <option value="Used - Good">Used - Good</option>
+                <option value="Used - Fair">Used - Fair</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="fCategory">Category</label>
+              <button class="btn-sm" onclick="copyField('fCategory')">Copy</button>
+            </div>
+            <input id="fCategory" type="text" oninput="updateField('category', this.value)" placeholder="e.g., Auto Parts & Accessories" />
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="fDesc">Description (Plain Text)</label>
+              <button class="btn-sm" onclick="copyField('fDesc')">Copy</button>
+            </div>
+            <textarea id="fDesc" style="min-height:170px;" oninput="updateField('description', this.value)" placeholder="Plain text listing copy..."></textarea>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="fTags">Product Tags (comma-separated)</label>
+              <button class="btn-sm" onclick="copyField('fTags')">Copy</button>
+            </div>
+            <input id="fTags" type="text" oninput="updateField('tags', this.value)" placeholder="tag1, tag2, tag3" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: PHOTOS -->
+      <div id="tab-photos" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>Local Photos</span>
+            <label class="btn-primary btn-sm" style="cursor:pointer; margin:0; display:inline-flex; align-items:center; padding:0 12px; border-radius:8px; color:#fff;">
+              + Add Photos
+              <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)" />
+            </label>
+          </div>
+          <p style="font-size:13px; color:var(--text-muted); margin:0 0 8px;">
+            Photos are compressed and stored locally on this device. Toggle between numbered Listing Photos (01, 02...) and Ref Only (receipts/comps).
+          </p>
+          <div id="photoGrid" class="photo-grid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: RESEARCH -->
+      <div id="tab-research" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>Pricing & Market Data</span>
+            <span id="staleBadge" class="badge">Fresh</span>
+          </div>
+          <div class="row-3" style="margin-bottom:12px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>Asking ($)</label>
+              <input id="rAsking" type="number" class="tnum" oninput="updateField('askingPrice', Number(this.value)); document.getElementById('fPrice').value=this.value;" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Floor ($)</label>
+              <input id="rFloor" type="number" class="tnum" oninput="updateField('floorPrice', Number(this.value))" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Sold ($)</label>
+              <input id="rSold" type="number" class="tnum" oninput="updateField('soldPrice', Number(this.value))" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field" style="margin-bottom:0;">
+              <label>Platform</label>
+              <select id="rPlatform" onchange="updateField('platform', this.value); document.getElementById('platformBadge').textContent=this.value;">
+                <option value="FB Marketplace">FB Marketplace</option>
+                <option value="FB Groups">FB Groups</option>
+                <option value="eBay">eBay</option>
+                <option value="OfferUp">OfferUp</option>
+                <option value="Mercari">Mercari</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Last Priced</label>
+              <input id="rLastPriced" type="date" class="tnum" onchange="updateField('lastPriced', this.value); updateStaleBadge();" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Comps</span>
+            <button class="btn-sm" onclick="addCompPrompt()">+ Add Comp</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Source</th><th>Condition</th><th>Price</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody id="compsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Pre-Listing Gotcha Checklist</span>
+            <span class="tnum" id="checkProgressText" style="font-size:12.5px; color:var(--emerald);">0/6</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="checkProgressFill" style="width:0%"></div></div>
+          <div id="checklistContainer"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: AI AGENT -->
+      <div id="tab-agent" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>Gemini Research & Listing Agent</span>
+            <button class="btn-sm" onclick="clearAgentChat()">Clear</button>
+          </div>
+          <div class="chips">
+            <button class="btn-sm" onclick="sendAgentQuick('Ask me clarifying questions about this item before pricing it.')">Ask Questions</button>
+            <button class="btn-sm" onclick="sendAgentQuick('Research current Orlando local and eBay sold comps for this item and recommend an asking and floor price.')">Research Comps</button>
+            <button class="btn-sm btn-emerald" onclick="sendAgentQuick('Draft a complete Facebook Marketplace listing (Title, Category, Condition, plain-text Description, and Product Tags). Return a JSON block at the end with keys: title, price, category, condition, description, tags.')">Draft Listing</button>
+          </div>
+          <div id="chatBox" class="chat-box"></div>
+          <div style="display:flex; gap:8px;">
+            <input id="agentInput" type="text" placeholder="Ask Gemini about pricing, comps, or copy..." onkeydown="if(event.key==='Enter') sendAgentMessage()" />
+            <button class="btn-primary" onclick="sendAgentMessage()">Send</button>
+          </div>
+          <div id="applyDraftWrap" class="hidden" style="margin-top:10px;">
+            <button class="btn-emerald" style="width:100%;" onclick="applyLastDraft()">✓ Apply Draft to Listing Fields</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: NOTES -->
+      <div id="tab-notes" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-title"><span>Private Notes</span></div>
+          <div class="field">
+            <label>Serial Number (Never put in public listing)</label>
+            <input id="nSerial" type="text" oninput="updateField('serial', this.value)" placeholder="Optional" />
+          </div>
+          <div class="field">
+            <label>Buyer Log & Offers</label>
+            <textarea id="nBuyers" oninput="updateField('buyerLog', this.value)" placeholder="Track offers, no-shows, pickup times..."></textarea>
+          </div>
+          <div class="field">
+            <label>Decisions & Platform Notes</label>
+            <textarea id="nDecisions" oninput="updateField('decisions', this.value)" placeholder="e.g., Floor is $110, cross-post to Orlando Riders group if unsold in 7 days"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>History</span>
+            <button class="btn-sm" onclick="addHistoryPrompt()">+ Log</button>
+          </div>
+          <div id="historyList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettings()">
+    <div class="modal">
+      <div class="card-title" style="font-size:16px;">
+        <span>Settings & Backup</span>
+        <button class="btn-sm" onclick="closeSettings()">Close</button>
+      </div>
+      <div class="field">
+        <label>Default Pickup Area</label>
+        <input id="setPickup" type="text" placeholder="e.g., Winter Park / North Orlando" onchange="saveSettings()" />
+      </div>
+      <div class="field">
+        <label>Gemini API Key (stored locally only)</label>
+        <input id="setApiKey" type="password" placeholder="AIza..." onchange="saveSettings()" />
+      </div>
+      <div class="card" style="background:var(--surface-2); margin-top:14px;">
+        <div class="card-title"><span>Data Portability</span></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-sm" onclick="exportAllJson()">Export JSON Backup</button>
+          <label class="btn-sm" style="border:1px solid var(--border); background:var(--surface-3); border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; padding:0 11px; min-height:36px; font-weight:600; font-size:13px;">
+            Import JSON
+            <input type="file" accept=".json" class="hidden" onchange="importAllJson(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'orlando_bst_v2';
+    const SETTINGS_KEY = 'orlando_bst_settings_v2';
+    const STAGES = ['all', 'inbox', 'selling', 'sold', 'buying', 'bought', 'archive'];
+    const GOTCHAS = [
+      { id: 'recalls', label: 'Recalls checked (CPSC.gov/Recalls)' },
+      { id: 'prohibited', label: 'Not prohibited by FB Commerce Policies' },
+      { id: 'relist', label: 'Relisting: deleted old draft & using a fresh photo' },
+      { id: 'battery', label: 'Lithium battery / shipping rules checked' },
+      { id: 'serial', label: 'Serial numbers removed from public text & photos' },
+      { id: 'safety', label: 'Scam & safe meetup plan (Cash/Zelle in-app only)' }
+    ];
+
+    const DEFAULT_ITEMS = [
+      {
+        id: 'sedici-sistema-2-white-m',
+        stage: 'selling',
+        title: 'Sedici Sistema II Modular Motorcycle Helmet - White (Size M) + Tinted Visor & Pinlock',
+        askingPrice: 125,
+        floorPrice: 100,
+        soldPrice: 0,
+        platform: 'FB Marketplace',
+        category: 'Auto Parts & Accessories',
+        condition: 'Used - Good',
+        description: `Sedici Sistema II modular (flip-up) motorcycle helmet in White, Size Medium. Never dropped or crashed.\n\nIncludes:\n- Sedici Sistema II Modular Helmet (White, Medium)\n- Extra tinted visor\n- Pinlock anti-fog insert\n\nDetails:\n- DOT / ECE certified modular flip-up design with internal drop-down sun visor\n- Clean interior, never dropped\n\nTerms:\n- $125 firm/OBO\n- Local pickup in Orlando / Winter Park area\n- Cash or Zelle at pickup`,
+        tags: 'sedici, sistema 2, sistema ii, modular helmet, motorcycle helmet, white helmet, medium helmet, pinlock, tinted visor, cycle gear',
+        lastPriced: '2026-12-01',
+        comps: [
+          { source: 'eBay Sold', condition: 'Used - Good', price: 115, status: 'Sold' },
+          { source: 'FB Marketplace Orlando', condition: 'Used - Good', price: 130, status: 'Listed' },
+          { source: 'Cycle Gear (Sistema 3 New)', condition: 'New', price: 249, status: 'Retail' }
+        ],
+        checklist: { recalls: true, prohibited: true, relist: false, battery: true, serial: true, safety: true },
+        photos: [],
+        serial: '',
+        buyerLog: '',
+        decisions: 'Snap a photo of the inside manufacture date tag before posting. Cross-post to Central Florida motorcycle groups if no bites in 7 days.',
+        history: [{ date: '2026-12-01', text: 'Created listing from market research ($125 asking / $100 floor).' }],
+        chat: []
+      }
+    ];
+
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_ITEMS;
+    let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null') || {
+      pickupArea: 'Orlando / Winter Park, FL',
+      apiKey: ''
+    };
+    let currentStage = 'all';
+    let currentItemId = null;
+    let lastParsedDraft = null;
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+    function saveSettings() {
+      settings.pickupArea = document.getElementById('setPickup').value.trim();
+      settings.apiKey = document.getElementById('setApiKey').value.trim();
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      toast('Settings saved');
+    }
+    function todayStr() { return new Date().toISOString().slice(0, 10); }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function getCurrentItem() { return items.find(i => i.id === currentItemId); }
+
+    function renderDashboard() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('searchClear').classList.toggle('show', q.length > 0);
+
+      const selling = items.filter(i => i.stage === 'selling');
+      const sold = items.filter(i => i.stage === 'sold');
+      document.getElementById('statActive').textContent = selling.length;
+      document.getElementById('statAsking').textContent = '$' + selling.reduce((s, i) => s + (Number(i.askingPrice) || 0), 0).toLocaleString();
+      document.getElementById('statSold').textContent = '$' + sold.reduce((s, i) => s + (Number(i.soldPrice || i.askingPrice) || 0), 0).toLocaleString();
+
+      // Stage pills
+      const pillsEl = document.getElementById('stagePills');
+      pillsEl.innerHTML = STAGES.map(st => {
+        const count = st === 'all' ? items.length : items.filter(i => i.stage === st).length;
+        const label = st.charAt(0).toUpperCase() + st.slice(1);
+        return `<button class="stage-pill ${currentStage === st ? 'active' : ''}" onclick="setStage('${st}')">${label}<span class="pill-count tnum">${count}</span></button>`;
+      }).join('');
+
+      // Filtered items
+      const filtered = items.filter(i => {
+        const stageOk = currentStage === 'all' || i.stage === currentStage;
+        const text = `${i.title} ${i.description} ${i.tags} ${i.decisions}`.toLowerCase();
+        return stageOk && (!q || text.includes(q));
+      });
+
+      const listEl = document.getElementById('itemList');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty">No items here yet. Tap <strong>+ New</strong> to add one.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const hero = (item.photos || []).find(p => !p.isRef) || (item.photos || [])[0];
+        const thumbHtml = hero ? `<img src="${hero.dataUrl}" alt="" />` : '📦';
+        const price = item.stage === 'sold' && item.soldPrice ? item.soldPrice : (item.askingPrice || 0);
+        return `
+          <div class="item-card" onclick="openItem('${item.id}')">
+            <div class="item-thumb">${thumbHtml}</div>
+            <div class="item-meta">
+              <div class="item-title">${escapeHtml(item.title || 'Untitled Item')}</div>
+              <div class="item-sub">
+                <span class="badge">${item.stage}</span>
+                <span>${escapeHtml(item.platform || 'FB Marketplace')}</span>
+              </div>
+            </div>
+            <div class="item-price tnum">$${Number(price).toLocaleString()}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function setStage(st) { currentStage = st; renderDashboard(); }
+    function clearSearch() { document.getElementById('searchInput').value = ''; renderDashboard(); }
+
+    function createNewItem() {
+      const id = 'item-' + Date.now();
+      const newItem = {
+        id,
+        stage: 'inbox',
+        title: '',
+        askingPrice: 0,
+        floorPrice: 0,
+        soldPrice: 0,
+        platform: 'FB Marketplace',
+        category: '',
+        condition: 'Used - Good',
+        description: `\n\nTerms:\n- Local pickup in ${settings.pickupArea}\n- Cash or Zelle at pickup`,
+        tags: '',
+        lastPriced: todayStr(),
+        comps: [],
+        checklist: {},
+        photos: [],
+        serial: '',
+        buyerLog: '',
+        decisions: '',
+        history: [{ date: todayStr(), text: 'Added to Inbox.' }],
+        chat: []
+      };
+      items.unshift(newItem);
+      save();
+      openItem(id);
+    }
+
+    function showDashboard() {
+      currentItemId = null;
+      document.getElementById('detailView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      renderDashboard();
+    }
+
+    function openItem(id) {
+      currentItemId = id;
+      lastParsedDraft = null;
+      document.getElementById('applyDraftWrap').classList.add('hidden');
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('detailView').classList.remove('hidden');
+      switchTab('listing');
+      populateDetail();
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + name));
+    }
+
+    function populateDetail() {
+      const item = getCurrentItem();
+      if (!item) return;
+      document.getElementById('detailStage').value = item.stage;
+      document.getElementById('platformBadge').textContent = item.platform || 'FB Marketplace';
+      document.getElementById('fTitle').value = item.title || '';
+      document.getElementById('fPrice').value = item.askingPrice || '';
+      document.getElementById('fCondition').value = item.condition || 'Used - Good';
+      document.getElementById('fCategory').value = item.category || '';
+      document.getElementById('fDesc').value = item.description || '';
+      document.getElementById('fTags').value = item.tags || '';
+
+      document.getElementById('rAsking').value = item.askingPrice || '';
+      document.getElementById('rFloor').value = item.floorPrice || '';
+      document.getElementById('rSold').value = item.soldPrice || '';
+      document.getElementById('rPlatform').value = item.platform || 'FB Marketplace';
+      document.getElementById('rLastPriced').value = item.lastPriced || todayStr();
+      updateStaleBadge();
+
+      document.getElementById('nSerial').value = item.serial || '';
+      document.getElementById('nBuyers').value = item.buyerLog || '';
+      document.getElementById('nDecisions').value = item.decisions || '';
+
+      renderPhotos();
+      renderComps();
+      renderChecklist();
+      renderHistory();
+      renderChat();
+    }
+
+    function updateField(key, val) {
+      const item = getCurrentItem();
+      if (!item) return;
+      item[key] = val;
+      if (key === 'askingPrice') document.getElementById('rAsking').value = val;
+      save();
+    }
+
+    function changeItemStage(newStage) {
+      const item = getCurrentItem();
+      if (!item) return;
+      const old = item.stage;
+      item.stage = newStage;
+      item.history.unshift({ date: todayStr(), text: `Moved from ${old} to ${newStage}.` });
+      save();
+      renderHistory();
+      toast(`Moved to ${newStage}`);
+    }
+
+    function deleteCurrentItem() {
+      if (!confirm('Delete this item permanently?')) return;
+      items = items.filter(i => i.id !== currentItemId);
+      save();
+      showDashboard();
+      toast('Item deleted');
+    }
+
+    function copyField(elId) {
+      const val = document.getElementById(elId).value;
+      navigator.clipboard.writeText(val).then(() => toast('Copied to clipboard'));
+    }
+
+    /* Photos */
+    function handlePhotoUpload(e) {
+      const item = getCurrentItem();
+      if (!item) return;
+      Array.from(e.target.files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 1000;
+            let w = img.width, h = img.height;
+            if (w > max || h > max) {
+              if (w > h) { h = Math.round(h * max / w); w = max; }
+              else { w = Math.round(w * max / h); h = max; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+            item.photos.push({ id: 'p-' + Date.now() + Math.random(), dataUrl, isRef: false });
+            save();
+            renderPhotos();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+    }
+
+    function renderPhotos() {
+      const item = getCurrentItem();
+      const grid = document.getElementById('photoGrid');
+      if (!item.photos.length) {
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1; padding:24px;">No photos yet.</div>`;
+        return;
+      }
+      let listingIdx = 0;
+      grid.innerHTML = item.photos.map((p, idx) => {
+        const label = p.isRef ? 'REF' : String(++listingIdx).padStart(2, '0');
+        return `
+          <div class="photo-card">
+            <img src="${p.dataUrl}" alt="" />
+            <div class="photo-controls">
+              <div class="photo-row">
+                <span class="badge ${p.isRef ? 'badge-amber' : 'badge-emerald'} tnum">${label}</span>
+                <button class="btn-sm" style="min-height:28px; padding:0 8px; font-size:11.5px;" onclick="togglePhotoRef(${idx})">${p.isRef ? 'Make Listing' : 'Ref Only'}</button>
+              </div>
+              <div class="photo-row">
+                <button class="btn-sm" style="min-height:28px; padding:0 8px;" onclick="movePhoto(${idx}, -1)">←</button>
+                <button class="btn-sm" style="min-height:28px; padding:0 8px;" onclick="movePhoto(${idx}, 1)">→</button>
+                <button class="btn-sm btn-rose" style="min-height:28px; padding:0 8px;" onclick="removePhoto(${idx})">×</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function togglePhotoRef(idx) {
+      const item = getCurrentItem();
+      item.photos[idx].isRef = !item.photos[idx].isRef;
+      save(); renderPhotos();
+    }
+    function movePhoto(idx, dir) {
+      const item = getCurrentItem();
+      const next = idx + dir;
+      if (next < 0 || next >= item.photos.length) return;
+      [item.photos[idx], item.photos[next]] = [item.photos[next], item.photos[idx]];
+      save(); renderPhotos();
+    }
+    function removePhoto(idx) {
+      const item = getCurrentItem();
+      item.photos.splice(idx, 1);
+      save(); renderPhotos();
+    }
+
+    /* Research */
+    function updateStaleBadge() {
+      const item = getCurrentItem();
+      const badge = document.getElementById('staleBadge');
+      if (!item.lastPriced) { badge.textContent = 'Unpriced'; badge.className = 'badge badge-amber'; return; }
+      const days = Math.floor((Date.now() - new Date(item.lastPriced).getTime()) / 86400000);
+      if (days > 14) { badge.textContent = `${days}d old — Re-check`; badge.className = 'badge badge-amber tnum'; }
+      else { badge.textContent = `Fresh (${days}d)`; badge.className = 'badge badge-emerald tnum'; }
+    }
+
+    function renderComps() {
+      const item = getCurrentItem();
+      const body = document.getElementById('compsBody');
+      if (!item.comps.length) {
+        body.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">No comps logged yet.</td></tr>`;
+        return;
+      }
+      body.innerHTML = item.comps.map((c, idx) => `
+        <tr>
+          <td>${escapeHtml(c.source)}</td>
+          <td>${escapeHtml(c.condition)}</td>
+          <td class="tnum">$${Number(c.price).toLocaleString()}</td>
+          <td><span class="badge">${escapeHtml(c.status)}</span></td>
+          <td><button class="btn-sm btn-rose" style="min-height:28px; padding:0 8px;" onclick="removeComp(${idx})">×</button></td>
+        </tr>`).join('');
+    }
+
+    function addCompPrompt() {
+      const source = prompt('Source (e.g., eBay Sold, FB Orlando):');
+      if (!source) return;
+      const price = Number(prompt('Price ($):') || 0);
+      const condition = prompt('Condition (e.g., Used - Good):', 'Used - Good') || 'Used';
+      const status = prompt('Status (Sold, Listed, Retail):', 'Sold') || 'Sold';
+      const item = getCurrentItem();
+      item.comps.push({ source, condition, price, status });
+      item.lastPriced = todayStr();
+      save();
+      document.getElementById('rLastPriced').value = item.lastPriced;
+      updateStaleBadge();
+      renderComps();
+    }
+    function removeComp(idx) {
+      const item = getCurrentItem();
+      item.comps.splice(idx, 1);
+      save(); renderComps();
+    }
+
+    function renderChecklist() {
+      const item = getCurrentItem();
+      let done = 0;
+      document.getElementById('checklistContainer').innerHTML = GOTCHAS.map(g => {
+        const checked = !!item.checklist[g.id];
+        if (checked) done++;
+        return `
+          <label class="check-item">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${g.id}', this.checked)" />
+            <span>${g.label}</span>
+          </label>`;
+      }).join('');
+      document.getElementById('checkProgressText').textContent = `${done}/${GOTCHAS.length}`;
+      document.getElementById('checkProgressFill').style.width = `${Math.round((done / GOTCHAS.length) * 100)}%`;
+    }
+    function toggleCheck(id, val) {
+      const item = getCurrentItem();
+      item.checklist[id] = val;
+      save(); renderChecklist();
+    }
+
+    /* History */
+    function renderHistory() {
+      const item = getCurrentItem();
+      document.getElementById('historyList').innerHTML = (item.history || []).map(h => `
+        <div class="history-item">
+          <span class="history-date tnum">${h.date}</span>
+          <span>${escapeHtml(h.text)}</span>
+        </div>`).join('');
+    }
+    function addHistoryPrompt() {
+      const text = prompt('Log entry:');
+      if (!text) return;
+      const item = getCurrentItem();
+      item.history.unshift({ date: todayStr(), text });
+      save(); renderHistory();
+    }
+
+    /* AI Agent */
+    function renderChat() {
+      const item = getCurrentItem();
+      const box = document.getElementById('chatBox');
+      if (!item.chat || !item.chat.length) {
+        box.innerHTML = `<div class="msg msg-ai">Add your Gemini API key in ⚙️ Settings, then tap a quick action above or ask me anything about pricing, comps, or listing copy for the Orlando market.</div>`;
+        return;
+      }
+      box.innerHTML = item.chat.map(m => `<div class="msg ${m.role === 'user' ? 'msg-user' : 'msg-ai'}">${escapeHtml(m.text)}</div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+    function clearAgentChat() {
+      const item = getCurrentItem();
+      item.chat = [];
+      lastParsedDraft = null;
+      document.getElementById('applyDraftWrap').classList.add('hidden');
+      save(); renderChat();
+    }
+    function sendAgentQuick(text) {
+      document.getElementById('agentInput').value = text;
+      sendAgentMessage();
+    }
+    async function sendAgentMessage() {
+      const input = document.getElementById('agentInput');
+      const text = input.value.trim();
+      if (!text) return;
+      if (!settings.apiKey) { toast('Add Gemini API key in Settings first'); openSettings(); return; }
+
+      const item = getCurrentItem();
+      item.chat = item.chat || [];
+      item.chat.push({ role: 'user', text });
+      input.value = '';
+      save(); renderChat();
+
+      const sysPrompt = `You are a concise Buy/Sell/Trade agent for Orlando, FL (${settings.pickupArea}). Default to local pickup, Cash or Zelle. Never use em dashes. Current item state: Title="${item.title}", Asking=$${item.askingPrice}, Condition="${item.condition}", Notes="${item.decisions}", Description="${item.description}".`;
+      const contents = item.chat.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] }));
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(settings.apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents,
+            tools: [{ google_search: {} }]
+          })
+        });
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('\n') || data?.error?.message || 'No response.';
+        item.chat.push({ role: 'model', text: reply });
+        save(); renderChat();
+
+        const jsonMatch = reply.match(/```json\s*([\s\S]*?)```/);
+        if (jsonMatch) {
+          try {
+            lastParsedDraft = JSON.parse(jsonMatch[1]);
+            document.getElementById('applyDraftWrap').classList.remove('hidden');
+          } catch {}
+        }
+      } catch (err) {
+        item.chat.push({ role: 'model', text: 'Error: ' + err.message });
+        save(); renderChat();
+      }
+    }
+
+    function applyLastDraft() {
+      if (!lastParsedDraft) return;
+      const item = getCurrentItem();
+      if (lastParsedDraft.title) item.title = lastParsedDraft.title;
+      if (lastParsedDraft.price) item.askingPrice = Number(lastParsedDraft.price);
+      if (lastParsedDraft.category) item.category = lastParsedDraft.category;
+      if (lastParsedDraft.condition) item.condition = lastParsedDraft.condition;
+      if (lastParsedDraft.description) item.description = lastParsedDraft.description;
+      if (lastParsedDraft.tags) item.tags = Array.isArray(lastParsedDraft.tags) ? lastParsedDraft.tags.join(', ') : lastParsedDraft.tags;
+      item.history.unshift({ date: todayStr(), text: 'Applied AI draft to listing fields.' });
+      save();
+      populateDetail();
+      switchTab('listing');
+      toast('Draft applied');
+    }
+
+    /* Settings & Portability */
+    function openSettings() {
+      document.getElementById('setPickup').value = settings.pickupArea || '';
+      document.getElementById('setApiKey').value = settings.apiKey || '';
+      document.getElementById('settingsModal').classList.add('open');
+    }
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+    function exportAllJson() {
+      downloadFile(`orlando-bst-backup-${todayStr()}.json`, JSON.stringify({ items, settings: { pickupArea: settings.pickupArea } }, null, 2), 'application/json');
+    }
+    function importAllJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.items)) {
+            items = parsed.items;
+            if (parsed.settings?.pickupArea) settings.pickupArea = parsed.settings.pickupArea;
+            save();
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            renderDashboard();
+            closeSettings();
+            toast('Backup imported');
+          }
+        } catch { toast('Invalid JSON file'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCurrentMarkdown() {
+      const item = getCurrentItem();
+      if (!item) return;
+      const md = `# ${item.title || 'Untitled'}\n\n- **Stage:** ${item.stage}\n- **Platform:** ${item.platform}\n- **Asking:** $${item.askingPrice}\n- **Floor:** $${item.floorPrice}\n- **Condition:** ${item.condition}\n- **Last Priced:** ${item.lastPriced}\n\n## Listing Description\n\n\`\`\`text\n${item.description}\n\`\`\`\n\n## Product Tags\n\n\`\`\`text\n${item.tags}\n\`\`\`\n\n## Private Notes\n\n- **Serial:** ${item.serial || 'N/A'}\n- **Decisions:** ${item.decisions || 'None'}\n- **Buyer Log:** ${item.buyerLog || 'None'}\n`;
+      downloadFile(`${item.id}.md`, md, 'text/markdown');
+    }
+
+    function downloadFile(name, content, type) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type }));
+      a.download = name;
+      a.click();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    renderDashboard();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' });
+      });
+    }
+  </script>
+</body>
+</html>
